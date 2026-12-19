@@ -136,6 +136,15 @@ async function launch() {
   return harness;
 }
 
+test('主窗口最小宽高允许缩放到半屏，不再卡在约 3/4 屏（修复 v0.9 已知问题）', async () => {
+  const h = await launch();
+  const main = h.windows[0];
+  assert.deepEqual([main.options.minWidth, main.options.minHeight], [760, 560]);
+  // 常见宽屏（1920/1440）和笔记本屏（1366）半屏宽度都应当能拖到这个下限。
+  assert.ok(main.options.minWidth <= 1920 / 2, '1920 宽屏幕下应当能缩到半屏');
+  assert.ok(main.options.minWidth <= 1366 / 2, '1366 宽屏幕下也应当能缩到半屏');
+});
+
 test('便携路径先于锁，只有主实例在 ready 后启动一次后端', async () => {
   const h = boot();
   assert.deepEqual(h.calls, ['paths', 'lock', 'ready']);
