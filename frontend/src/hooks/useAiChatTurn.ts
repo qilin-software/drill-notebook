@@ -277,8 +277,16 @@ export function useAiChatTurn({ sessionId, onEvent }: UseAiChatTurnOptions): {
         return;
       }
       const message = friendlyMessage(error, 'AI 对话失败，请稍后重试');
-      // HTTP 错误也可能发生在受理之后；核对原身份，不能把已保存的失败当作未开始。
-      await lookupStatus(turn, note ? `${note}；备用通道也不通：${message}` : message);
+      // 兜底通道本身也失败了：直接如实上报，不能再查一次终态——
+      // lookupStatus 查无此轮时会误判成「会话被占用」，把兜底自身的失败盖掉。
+      emit(turn, {
+        type: 'failure',
+        requestId: turn.requestId,
+        message: note ? `${note}；备用通道也不通：${message}` : message,
+        view: {},
+        notStarted: !turn.begun && !turn.produced
+      });
+      finish(turn);
     }
   };
 

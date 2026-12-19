@@ -90,7 +90,9 @@ export const FileBlock = Node.create({
     fileSize: { default: 0 },
     view: { default: 'download' },
     // 仅图片块使用：显示宽度占正文栏的百分比；null 为原始尺寸。
-    width: { default: null }
+    width: { default: null },
+    // 仅图片块使用：图片在正文栏内的对齐方式（笔记本编辑器原先没有居中功能）。
+    align: { default: 'left' }
   }),
   parseHTML: () => [{ tag: 'div[data-file-block]' }],
   renderHTML: ({ HTMLAttributes }) => ['div', mergeAttributes(HTMLAttributes, { 'data-file-block': '' })],
