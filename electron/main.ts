@@ -237,8 +237,8 @@ function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,
-    minWidth: 1100,
-    minHeight: 720,
+    minWidth: 760,
+    minHeight: 560,
     backgroundColor: windowBackgroundColor(),
     icon: appIconPath(),
     webPreferences: {

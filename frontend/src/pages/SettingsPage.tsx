@@ -393,7 +393,7 @@ export function SettingsPage(): JSX.Element {
               ))}
             </div>
           ))}
-          <Typography.Text type="secondary">点 + 录入新键；Esc 取消，Backspace 清空该项。输入框聚焦时页面内快捷键不生效。</Typography.Text>
+          <Typography.Text type="secondary">点 + 录入新键；再次点击取消，Backspace 清空该项。输入框聚焦时页面内快捷键不生效。</Typography.Text>
         </div>
       </section>
       </div>

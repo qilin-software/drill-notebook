@@ -14,8 +14,11 @@ import {
 /**
  * 单个动作的快捷键编辑器：已绑定的组合键逐个显示为可移除的 chip，
  * 末尾的「+」进入录制态捕获下一组按键。
- * Esc 取消；Backspace / Delete 清空该动作全部绑定；单独的修饰键继续等待；
+ * Backspace / Delete 清空该动作全部绑定；单独的修饰键继续等待；
  * 不符合作用域规则的按键（如全局动作录单个字母）提示后退出。
+ * Esc 分两种情况：当前作用域允许把 Esc 本身录成按键时（如知识点全屏退出默认就用 Esc），
+ * 正常录入，不再特殊处理——否则原本存在的 Esc 快捷键反而无法自定义；
+ * 其余场景里 Esc 不是合法按键，按原样当作"取消"，且不弹出拒绝提示（不算错误操作）。
  * 录制态由父组件持有（同一时刻只允许一个录制器），
  * 期间置 shortcuts 模块的 recording 标志，让全局快捷键监听让路。
  */
@@ -67,10 +70,6 @@ export function ShortcutRecorder({ values, rule, recording, onStart, onStop, onA
       // 录制期间吞掉所有按键，避免全局快捷键与页面快捷键被同时触发
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (event.key === 'Escape') {
-        onStopRef.current();
-        return;
-      }
       if (event.key === 'Backspace' || event.key === 'Delete') {
         onClearRef.current();
         onStopRef.current();
@@ -79,10 +78,12 @@ export function ShortcutRecorder({ values, rule, recording, onStart, onStop, onA
       if (isModifierKey(event.key)) return; // 组合键未按完，继续等待
       const combo = acceleratorFromEvent(event, ruleRef.current);
       if (!combo) {
-        Message.warning(rejectionMessage(ruleRef.current));
+        // Esc 在这个作用域里本来就不是合法按键（多数场景如此）：当普通"取消"处理，不算拒绝、不提示。
+        if (event.key !== 'Escape') Message.warning(rejectionMessage(ruleRef.current));
         onStopRef.current();
         return;
       }
+      // 当前作用域允许把 Esc 本身录成按键（如知识点全屏退出）时，走到这里正常录入，不再当作取消。
       onAddRef.current(combo);
       onStopRef.current();
     };
@@ -113,8 +114,8 @@ export function ShortcutRecorder({ values, rule, recording, onStart, onStop, onA
         type="button"
         className={`shortcut-recorder${recording ? ' is-recording' : ''}`}
         aria-label={recording ? '录制中' : values.length ? '录入新按键' : '录入按键'}
-        title={recording ? 'Esc 取消 · Backspace 清空' : values.length ? '录入新按键' : '点击设置'}
-        onClick={() => { if (!recording) onStart(); }}
+        title={recording ? '再次点击取消 · Backspace 清空' : values.length ? '录入新按键' : '点击设置'}
+        onClick={() => { if (recording) onStop(); else onStart(); }}
       >
         {recording ? '按下按键…' : values.length ? <Plus size={14} /> : <span className="shortcut-key shortcut-key--empty">未设置</span>}
       </button>
