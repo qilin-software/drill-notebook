@@ -1,6 +1,8 @@
 # WorkbookLM embedded JRE and Windows packaging
 
-The [v0.8.5 pre-release](release/v0.8.5-release-notes.md) introduces the WorkbookLM name and new icon. The existing updater still looks for `Drill Notebook.exe` and `Drill-Notebook-0.8.5-win-x64-portable.zip`.
+The [v0.8.5 pre-release](release/v0.8.5-release-notes.md) introduces the WorkbookLM name and new icon. Packaging produces `WorkbookLM-0.8.5-win-x64-portable.zip` and its matching `.zip.sha256`. Keep `Drill Notebook.exe` inside the archive for existing shortcuts, the program manifest and the Windows update helper.
+
+The v0.8.4 updater requires the original repository and ZIP name. For the one-time v0.8.5 transition, publish the revised WorkbookLM ZIP in the [main repository](https://github.com/qilin-software/WorkbookLM/releases/tag/v0.8.5). Verify its SHA-256 and copy the same bytes to the [legacy repository](https://github.com/qilin-software/drill-notebook) as `Drill-Notebook-0.8.5-win-x64-portable.zip`. Regenerate the checksum file with the matching filename. The original v0.8.5 ZIP on the main release page still checks the legacy feed. Anyone who installed that first build needs a [manual update](release/v0.8.5-release-notes.md#手动更新) because the version number is unchanged. Both revised packages use the WorkbookLM feed.
 
 Generate the embedded runtime with the release JDK. The [Windows workflow](../.github/workflows/release-portable.yml) uses Temurin 17 and the following module list.
 
@@ -26,7 +28,7 @@ The workflow installs locked dependencies with `npm ci`, compiles Electron and i
 
 The animated book lives in `app.asar` alongside the Electron main process. Windows uses Koffi to composite its transparent frames. Keep the platform-specific optional npm dependency installed. The shared `afterPack` hook checks the PNG, ICO, and `resources/app.asar.unpacked/node_modules/@koromix/koffi-win32-x64/win32_x64/koffi.node` before compression. A missing or empty file fails the build.
 
-The portable update feature uses the same directory ZIP layout. Packaging includes `resources/updater/drill-updater.exe`, generates a root `drill-program-manifest.json` with a size and SHA-256 for every managed program file, and emits a matching `.zip.sha256` beside the ZIP. Both ZIP and checksum are uploaded. User data, configuration, models and attachments are outside the program manifest. Build the helper with `npm run build:updater`; it requires an installed Rust toolchain, while Cargo cache, build output and temporary files remain inside the workspace.
+The portable update feature uses the same directory ZIP layout. Packaging includes `resources/updater/drill-updater.exe`, generates a root `drill-program-manifest.json` with a size and SHA-256 for every managed program file, and emits a matching `.zip.sha256` beside the ZIP. Both ZIP and checksum are uploaded. The updater prefers the WorkbookLM ZIP and recognizes historical Drill-Notebook ZIPs at the new repository. Each checksum belongs to one exact ZIP filename. User data, configuration, models and attachments are outside the program manifest. Build the helper with `npm run build:updater` using an installed Rust toolchain. Cargo cache, build output and temporary files remain inside the workspace.
 
 The updater waits for Electron and the JVM to exit before backing up and replacing program files; the embedded JRE is a managed program component. All update settings, caches, staging, helper transactions and program/database backups remain under APP_ROOT. See the [update specification](archive/v0.8.0/app-update/spec.md) for graceful shutdown, health acknowledgement and recovery.
 

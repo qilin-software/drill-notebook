@@ -1,6 +1,7 @@
 // 发布配置回归：node --test scripts/test-release-config.mjs（打包行为用例需 Windows + PowerShell 7）。
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -31,6 +32,7 @@ test('WorkbookLM 保留旧版便携更新器识别的程序名和应用 ID', () 
 
 test('工作流生成的 WorkbookLM 预发行标题和附件能被便携更新器识别', () => {
   const { releaseOf, selectPending, REPOSITORY_URL } = require('../electron-dist/update-feed.js');
+  assert.equal(REPOSITORY_URL, 'https://github.com/qilin-software/WorkbookLM');
   const publish = steps.find(step => step.uses?.startsWith('softprops/action-gh-release@')).with;
   for (const tag of [defaultTag, rcTag]) {
     const version = tag.slice(1);
@@ -41,6 +43,9 @@ test('工作流生成的 WorkbookLM 预发行标题和附件能被便携更新�
     });
     const release = releaseOf({ name, tag_name: tag, prerelease: publish.prerelease, assets });
     assert.equal(release?.name, `WorkbookLM ${tag}`);
+    assert.equal(release.url, `${REPOSITORY_URL}/releases/tag/${tag}`);
+    assert.equal(assets[0].name, `WorkbookLM-${version}-win-x64-portable.zip`);
+    assert.equal(assets[1].name, assets[0].name + '.sha256');
     assert.equal(release.asset?.name, assets[0].name);
     assert.equal(release.checksum?.name, assets[1].name);
     assert.deepEqual(selectPending([release], '0.8.4', version), [release]);
@@ -105,7 +110,9 @@ test('干净检出先编译发布模块，配置检查通过后构建发布，�
   const release = steps.findIndex(step => step.uses?.startsWith('softprops/action-gh-release@'));
   assert.ok(pack > build && release > pack);
   assert.match(steps[pack].run, /--publish never --config\.extraMetadata\.version=/);
-  assert.equal(steps[release].if, "github.event_name == 'push' || inputs.publish_release == true");
+  assert.equal(job.if, "github.repository != 'qilin-software/drill-notebook'");
+  assert.equal(steps[release].if, "(github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)");
+  assert.equal(steps[release].with.overwrite_files, false);
   assert.equal(steps[release].with.name, packageJson.productName + ' ${{ steps.ver.outputs.tag }}');
   assert.equal(steps[release].with.target_commitish, '${{ github.sha }}');
   assert.equal(steps[release].with.body_path, '${{ steps.notes.outputs.path }}');
@@ -114,7 +121,7 @@ test('干净检出先编译发布模块，配置检查通过后构建发布，�
   assert.equal(artifact.if, undefined);
   assert.equal(artifact.with.name, packageJson.productName + '-${{ steps.ver.outputs.version }}-win-x64-portable');
   assert.equal(artifact.with['if-no-files-found'], 'error');
-  const archive = 'dist/Drill-Notebook-${{ steps.ver.outputs.version }}-win-x64-portable.zip';
+  const archive = 'dist/WorkbookLM-${{ steps.ver.outputs.version }}-win-x64-portable.zip';
   const assets = [archive, `${archive}.sha256`];
   assert.deepEqual(steps[release].with.files.trim().split(/\r?\n/), assets);
   assert.deepEqual(artifact.with.path.trim().split(/\r?\n/), assets);
@@ -124,7 +131,7 @@ test('干净检出先编译发布模块，配置检查通过后构建发布，�
   assert.equal(steps[notes]['continue-on-error'], undefined);
   const notesBody = readFileSync(join(root, `docs/release/${defaultTag}-release-notes.md`), 'utf8');
   assert.ok(notesBody.startsWith(`# ${packageJson.productName} ${defaultTag} 预发行说明`));
-  assert.ok(notesBody.includes(`Drill-Notebook-${defaultVersion}-win-x64-portable.zip`));
+  assert.ok(notesBody.includes(`WorkbookLM-${defaultVersion}-win-x64-portable.zip`));
 });
 
 test('v0.8.5 发布说明首先单列改名和换标，并说明升级建议与旧版兼容性', () => {
@@ -132,6 +139,13 @@ test('v0.8.5 发布说明首先单列改名和换标，并说明升级建议与�
   const first = notes.split(/^## /m)[1];
   assert.match(first, /^Drill Notebook 更名为 WorkbookLM.*图标/);
   assert.match(first, /建议升级到 v0\.8\.5/);
+  assert.match(first, /v0\.8\.4.*设置 → 关于 → 检查更新.*立即更新/);
+  assert.doesNotMatch(first, /v0\.8\.4.*手动更新/);
+  assert.match(notes, /已是 WorkbookLM v0\.8\.5.*GitHub 主页.*手动更新一次/);
+  assert.match(notes, /相同版本号不会触发自动替换/);
+  const download = 'https://github.com/qilin-software/WorkbookLM/releases/download/v0.8.5/WorkbookLM-0.8.5-win-x64-portable.zip';
+  for (const suffix of ['', '.sha256']) assert.ok(notes.includes(`](${download}${suffix})`));
+  assert.match(notes, /https:\/\/github\.com\/qilin-software\/WorkbookLM\/releases\/tag\/v0\.8\.5/);
   assert.match(notes, /Drill Notebook\.exe/);
   assert.match(notes, /schema 22 升至 23/);
 });
@@ -279,9 +293,12 @@ test('本地默认版本与 CI 一致，同版本 ZIP 和校验文件通过云�
   const args = readFileSync(join(dir, 'builder-args.txt'), 'utf8');
   assert.ok(args.includes(`--config.extraMetadata.version=${defaultVersion}`));
   assert.ok(args.includes('--publish never'));
-  const archive = join(dir, `dist/Drill-Notebook-${defaultVersion}-win-x64-portable.zip`);
+  const archive = join(dir, `dist/WorkbookLM-${defaultVersion}-win-x64-portable.zip`);
   assert.ok(existsSync(archive));
   assert.ok(existsSync(`${archive}.sha256`));
+  const digest = createHash('sha256').update(readFileSync(archive)).digest('hex');
+  assert.equal(readFileSync(`${archive}.sha256`, 'utf8').trim(), `${digest}  WorkbookLM-${defaultVersion}-win-x64-portable.zip`);
+  assert.equal(existsSync(join(dir, `dist/Drill-Notebook-${defaultVersion}-win-x64-portable.zip`)), false);
   const accepted = runArtifactCheck(dir);
   assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
   rmSync(`${archive}.sha256`);
@@ -295,7 +312,7 @@ test('自定义版本去除 v 前缀，应用版本与 ZIP 名称一致', window
   const result = runPackage(dir, ['-Version', rcTag]);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.ok(readFileSync(join(dir, 'builder-args.txt'), 'utf8').includes(`--config.extraMetadata.version=${defaultVersion}-rc.1`));
-  assert.ok(existsSync(join(dir, `dist/Drill-Notebook-${defaultVersion}-rc.1-win-x64-portable.zip`)));
+  assert.ok(existsSync(join(dir, `dist/WorkbookLM-${defaultVersion}-rc.1-win-x64-portable.zip`)));
 });
 
 test('非法版本在构建和写入产物前被拒绝', windowsOnly, t => {
@@ -313,7 +330,7 @@ test('打包命令失败立即停止，不生成成功假象', windowsOnly, t =>
   const result = runPackage(dir);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /exit code 9/);
-  assert.equal(existsSync(join(dir, `dist/Drill-Notebook-${defaultVersion}-win-x64-portable.zip`)), false);
+  assert.equal(existsSync(join(dir, `dist/WorkbookLM-${defaultVersion}-win-x64-portable.zip`)), false);
 });
 
 test('缺少内嵌 JRE 时拒绝调用打包工具', windowsOnly, t => {

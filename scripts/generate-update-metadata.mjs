@@ -33,7 +33,7 @@ export async function generateManifest(directory, version) {
 
 export async function generateChecksum(archive) {
   const filename = path.resolve(archive);
-  if (!/^Drill-Notebook-\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?-win-x64-portable\.zip$/.test(path.basename(filename))) throw new Error('The checksum must describe a named Windows x64 portable ZIP.');
+  if (!/^(?:WorkbookLM|Drill-Notebook)-\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?-win-x64-portable\.zip$/.test(path.basename(filename))) throw new Error('The checksum must describe a named Windows x64 portable ZIP.');
   const digest = createHash('sha256');
   for await (const chunk of fs.createReadStream(filename)) digest.update(chunk);
   const checksum = `${digest.digest('hex')}  ${path.basename(filename)}\n`;

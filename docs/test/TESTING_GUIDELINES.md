@@ -65,7 +65,9 @@ Electron 主进程有改动时，执行 `npm run build:electron` 和 `npm run te
 
 更新真实程序路径不能用普通 Electron `node:fs` 验证 `.asar` 的原始字节，必须覆盖生产使用的 `original-fs`；失败恢复需验证停机 SQLite、完整备份、健康提交后的编辑和防自动循环，不能只以文件复制或检查状态作为通过。QA 控制入口仅注入测试 ASAR，生产包必须无该入口。测试指令绑定具体进程，恢复后的同版本不能重放上次安装指令。
 
-发布配置有改动时，先执行 `npm run build:electron`，再运行 `node --test scripts/test-release-config.mjs` 和 `node scripts/test-trim-locales.mjs`。配置测试检查预发行渠道、默认版本、应用 ID、旧版更新器使用的 EXE 和 ZIP 名称、说明选择、启动资源和构建顺序。还会根据工作流生成默认版和候选版的模拟发行记录，交给更新器验证标题、版本、ZIP 与校验文件。Windows 专项还用打包夹具验证标签、候选版、缺失或空白说明、产物校验及失败路径。夹具复用编译后的发布元数据模块。
+发布配置有改动时，先执行 `npm run build:electron`，再运行 `node --test scripts/test-release-config.mjs` 和 `node scripts/test-trim-locales.mjs`。配置测试检查预发行渠道、默认版本、应用 ID、兼容原名的 EXE、WorkbookLM 便携包名、说明选择、启动资源和构建顺序。还会根据工作流生成默认版和候选版的模拟发行记录，交给更新器验证仓库、标题、版本、ZIP 与校验文件。Windows 专项还用打包夹具验证标签、候选版、缺失或空白说明、产物校验及失败路径。夹具复用编译后的发布元数据模块。
+
+变更仓库或包名时，运行 `npm run test:electron`，检查同版新旧 ZIP 并存、校验文件错配和重启缓存。另用已发布标签的更新器解析实际 API 返回的 `browser_download_url`，区分能读取更新说明和能安装的版本。v0.8.4 到 v0.8.5 需比对主仓库修订包和旧仓库兼容包的 SHA-256，并核对各自校验文件中的 ZIP 名。应用内更新、失败后重试、同版本手动换包及回退步骤见[品牌与升级验收](QA_CHECKLIST.md#workbooklm-brand)。
 
 当更新 helper、程序清单或 ZIP 发布结构改变时，本地也应运行完整发布配置专项，所有模拟包只写工作区 `temp/`。这类隔离工程验证不属于发布。写盘功能还需运行便携审计；`scripts/portable-audit.ps1 -RunScript scripts/test-app-update-desktop.mjs` 可监控完整应用更新专项，外部目录只采集名字 / 大小 / 时间等元数据，不读取用户内容或凭证。测试结果、既有告警与跳过项、工程验证和未人工验收的边界分别记录。
 

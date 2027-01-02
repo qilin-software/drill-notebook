@@ -1,12 +1,26 @@
-# WorkbookLM
+# Drill Notebook 已更名为 WorkbookLM
 
 <img align="right" src="resources/icon/icon.png" width="100" height="100" alt="WorkbookLM 蓝青色 W 卷页书图标">
 
-**Drill Notebook 从 v0.8.5 起更名为 WorkbookLM，启用新的蓝青渐变 W 和卷页书图标。** 原有学习资料、配置和备份可以继续使用。
+**[前往 WorkbookLM 主仓库](https://github.com/qilin-software/WorkbookLM) · [下载新版](https://github.com/qilin-software/WorkbookLM/releases) · [查看升级说明](https://github.com/qilin-software/WorkbookLM/releases/tag/v0.8.5)**
+
+这里保留给旧版应用检查更新。自 v0.8.5 起，软件使用蓝青渐变 W 和卷页书图标。后续版本、使用文档和问题反馈均在 WorkbookLM 主仓库。
+
+**建议升级到 v0.8.5。** 本版改进了题目编辑、练习续答、背诵、JSON 导出和 AI 对话。
+
+1. **仍在使用 v0.8.4** 时，请先退出软件并备份整个便携目录。重新打开后，进入「设置 → 关于 → 检查更新」，选择「立即更新」。如果之前找不到便携包，请关闭旧提示并重新检查。
+2. **已经使用 v0.8.5** 时，在「设置 → 关于」点「GitHub 主页」。若进入 WorkbookLM 主仓库，后续更新已接通。如果仍打开本页，请按[手动更新说明](https://github.com/qilin-software/WorkbookLM/releases/tag/v0.8.5)换用主仓库的 `WorkbookLM-` 修订包一次。
+
+本仓库的[兼容包](https://github.com/qilin-software/drill-notebook/releases/tag/v0.8.5)沿用旧版认识的文件名，内容与主仓库的 WorkbookLM 修订包完全相同。更新后继续使用原来的 `Drill Notebook.exe` 和便携目录中的数据。
+
+<details>
+<summary>查看 WorkbookLM v0.8.5 的使用与开发文档</summary>
 
 WorkbookLM 是面向 Windows 的便携学习工具。你可以导入试卷、整理笔记、按记忆曲线复习，也可以让 AI 助手结合当前题目和笔记讲解难点。
 
-**建议升级到 [v0.8.5 预发行版](docs/release/v0.8.5-release-notes.md)。** 这版支持直接改题、同时保留多份练习进度、重启续答，还改进了背诵、JSON 导出和 AI 插话后的阅读体验。升级前请备份完整便携目录。下载以 [GitHub Releases](https://github.com/qilin-software/drill-notebook/releases) 的附件为准，v1.0 之前的版本均为预发行版。
+**建议升级到 [v0.8.5 预发行版](docs/release/v0.8.5-release-notes.md)。** 这版支持直接改题、同时保留多份练习进度、重启续答，还改进了背诵、JSON 导出和 AI 插话后的阅读体验。v1.0 之前的版本均为预发行版。
+
+**[下载 WorkbookLM 便携版](https://github.com/qilin-software/WorkbookLM/releases/tag/v0.8.5)** · v0.8.4 用户请先备份整个便携目录，再打开「设置 → 关于 → 检查更新」，选择「立即更新」。若已安装首发 v0.8.5，请按[升级说明](docs/release/v0.8.5-release-notes.md#升级与数据)核对更新来源。
 
 | 项 | 说明 |
 |---|---|
@@ -267,7 +281,7 @@ WorkbookLM 是面向 Windows 的便携学习工具。你可以导入试卷、整
 | **存储与兼容** | schema 22 的步骤 / 检查点 / 租约使用便携数据库和聊天加密，续接独立于长期记忆 |
 | **纳入本版的 5 项急迫修复（PR #82）** | 主窗口最小尺寸下调至 `600×480`（`<= 820px` 半屏响应）；刷题题号面板防溢出、按 `entryId` 持久答错标红、判断题样式与 `1`/`2` 键、底部「下一题」按钮与未提交切题快捷键；`ShortcutRecorder` 支持按作用域录制 `Esc`；常规刷题 / 背题 / 背知识点进行中进度保留与恢复（`practiceProgress.ts`）；笔记本段落 / 标题 / 预览态图片左中右对齐（`Ctrl+Shift+L/E/R`）。「优化 AI 兜底」有意延后 |
 
-机制与实现见[上下文管理规格](docs/work/ai-context-management/spec.md)、[实现说明](docs/work/ai-context-management/implementation.md)、[实时流式规格](docs/work/ai-live-stream/spec.md)及[本版清单](docs/state/v0.8.3-features.md)，验证结果见[上下文验证记录](docs/work/ai-context-management/qa.md)、[实时流式计划](docs/work/ai-live-stream/plan.md)与 [QA 模块三十七](docs/test/QA_CHECKLIST.md#模块三十七半屏适配刷题快捷键修复练习进度恢复与编辑器对齐pr-822026-12-27)。[v0.8.3 预发行版](https://github.com/qilin-software/drill-notebook/releases/tag/v0.8.3) 对应提交 `91fd44b`。真实供应商摘要质量、缓存和 Electron 实机观感另行验收。
+机制与实现见[上下文管理规格](docs/work/ai-context-management/spec.md)、[实现说明](docs/work/ai-context-management/implementation.md)、[实时流式规格](docs/work/ai-live-stream/spec.md)及[本版清单](docs/state/v0.8.3-features.md)，验证结果见[上下文验证记录](docs/work/ai-context-management/qa.md)、[实时流式计划](docs/work/ai-live-stream/plan.md)与 [QA 模块三十七](docs/test/QA_CHECKLIST.md#模块三十七半屏适配刷题快捷键修复练习进度恢复与编辑器对齐pr-822026-12-27)。[v0.8.3 预发行版](https://github.com/qilin-software/WorkbookLM/releases/tag/v0.8.3) 对应提交 `91fd44b`。真实供应商摘要质量、缓存和 Electron 实机观感另行验收。
 
 ### 1.20 v0.8.4（练习导航、智能导入和后台任务）
 
@@ -285,7 +299,7 @@ WorkbookLM 是面向 Windows 的便携学习工具。你可以导入试卷、整
 | 导出和输入 | 题库、错题本可导出并重新导入 JSON，笔记可导出结构化页面。填空题第一次回车结束编辑，再按才提交 |
 | AI 助手 | 模型接收插话后，后续思考、工具调用和正文接在插话下方，只有最新一段显示输出状态 |
 
-建议升级到本版。为兼容旧版更新器，Windows 启动文件仍叫 `Drill Notebook.exe`，便携包沿用 `Drill-Notebook-<版本>-win-x64-portable.zip`。首次启动会把 v0.8.4 的数据库从 schema 22 升至 23，详见[升级说明](docs/release/v0.8.5-release-notes.md#升级与数据)和[功能清单](docs/state/v0.8.5-features.md)。
+便携包改用 `WorkbookLM-0.8.5-win-x64-portable.zip`。Windows 启动文件仍叫 `Drill Notebook.exe`，原快捷方式可以继续使用。首次启动会先保存快照，再把 v0.8.4 的数据库从 schema 22 升至 23，详见[升级说明](docs/release/v0.8.5-release-notes.md#升级与数据)和[功能清单](docs/state/v0.8.5-features.md)。
 
 ### 1.22 明确后置（未作为当前目标）
 
@@ -299,7 +313,8 @@ WorkbookLM 是面向 Windows 的便携学习工具。你可以导入试卷、整
 
 ### 2.1 启动应用
 
-- **便携版**解压到可写目录，双击 `Drill Notebook.exe`。保留完整目录结构，便于后续更新和备份。
+- **首次使用**时，把便携包解压到可写目录，双击 `Drill Notebook.exe`。保留完整目录结构，便于后续更新和备份。
+- **已有便携版**请先退出并备份完整目录。v0.8.4 可在应用内更新，重启后会从 WorkbookLM 仓库获取后续版本。首发 v0.8.5 若仍打开旧仓库，或应用内更新失败，请按[手动更新步骤](docs/release/v0.8.5-release-notes.md#手动更新)合并新版程序文件。
 - **源码开发**可双击 `start-mvp.cmd` 或执行 `npm start`。首次启动会安装依赖并构建前端、Electron 和后端 JAR。开发数据保存在 `APP_ROOT`，退出主窗口时同时停止本地 Java 后端。
 
 启动等待时，蓝紫色书封里的渐变书页直接在桌面上翻动。主界面或更新界面准备好后立即显示。进入主界面时，窗口中央写出 W、掀起纸角并划出两行批注。图标飞到左上角后，一道蓝青色的光从左到右带出 WorkbookLM。点击、按键或滚动可以跳过开场，悬停在左上角图标上可原地重播图标动画。
@@ -537,8 +552,10 @@ python scripts/seed-test-bank.py  # 造题种子（v0.5+）
 
 1. 更新对应的 `docs/release/<版本>-release-notes.md`，完成测试并提交、推送准备发布的代码。
 2. 确认目标版本的标签尚未使用，在待发布提交上执行 `git tag <版本标签>`，随后执行 `git push <remote> <版本标签>`（本工作区远程名为 `github`）。
-3. `release-portable.yml` 先校验版本与发布说明，再运行 `npm ci`、编译 Electron 和检查发布配置。随后构建前端、Rust 更新助手、后端 JAR 与内嵌 JRE。打包时检查应用图标和 Windows 透明翻页组件，生成程序文件清单、`Drill-Notebook-0.8.5-win-x64-portable.zip` 及对应的 `.zip.sha256`。
-4. 推送 `v0.8.5` 标签时，工作流自动创建标题为 **WorkbookLM v0.8.5** 的预发行版，保留手写说明和自动生成的提交记录，不标记为 Latest。手动触发默认使用 `v0.8.5`，只上传构建产物，勾选 `publish_release` 才发布。
+3. `release-portable.yml` 先校验版本与发布说明，再运行 `npm ci`、编译 Electron 和检查发布配置。随后构建前端、Rust 更新助手、后端 JAR 与内嵌 JRE。打包时检查应用图标和 Windows 透明翻页组件，生成程序文件清单、`WorkbookLM-0.8.5-win-x64-portable.zip` 及对应的 `.zip.sha256`。
+4. 新标签触发的预发行版保留手写说明和自动生成的提交记录，不标记为 Latest。手动触发默认使用 `v0.8.5`，只上传构建产物，勾选 `publish_release` 才发布。
+
+**v0.8.5 更名过渡**使用同一份修订构建。保留主仓库已有标签和首发附件，在 [WorkbookLM 的预发行页](https://github.com/qilin-software/WorkbookLM/releases/tag/v0.8.5) 追加新名 ZIP、校验文件和构建提交。[旧仓库](https://github.com/qilin-software/drill-notebook) 只为 v0.8.4 提供一次 `Drill-Notebook-0.8.5-win-x64-portable.zip` 兼容下载。复制时核对新名 ZIP 的 SHA-256，保持文件内容不变，按旧文件名重新生成校验文件。首发包仍内置旧更新器，不能用作兼容包。后续版本只在 WorkbookLM 发布。
 
 工作流按完整基础版本选择说明，`v0.8.5-rc.1` 与 `v0.8.5` 共用 [v0.8.5-release-notes.md](docs/release/v0.8.5-release-notes.md)。缺少说明或正文为空时在安装依赖前停止。版本由标签或手动输入注入，`package.json` 和后端 JAR 使用内部工程版本 `0.1.0`。本地 `npm run package:portable` 同样默认使用 `0.8.5`。
 
@@ -635,3 +652,5 @@ python scripts/seed-test-bank.py  # 造题种子（v0.5+）
 ## 许可证
 
 见仓库根目录 `LICENSE`。
+
+</details>

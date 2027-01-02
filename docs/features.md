@@ -153,7 +153,7 @@ v0.8.2 的[上下文统计与逐请求详情](archive/v0.8.2/features.md#7-f04-�
 
 2026-11-12 完成 v0.8.0 F09，工程验证通过，进入 v0.8.1 前已归档。范围见 [F09](archive/v0.8.0/features.md)，需求、布局及实现边界见[施工材料](archive/v0.8.0/app-update/requirements.md)。真实便携更新、重启、失败恢复与便携审计通过，详细结果和未验收项见[验证记录](archive/v0.8.0/app-update/plan.md)。
 
-v0.8.5 起，关于页、窗口与更新提示使用 WorkbookLM。保留 `Drill Notebook.exe` 和 `Drill-Notebook-<版本>-win-x64-portable.zip`，方便旧版继续从原 GitHub 仓库检查和安装更新。
+v0.8.5 起，关于页、窗口与更新提示使用 WorkbookLM。便携包改用 `WorkbookLM-<版本>-win-x64-portable.zip`，包内仍以 `Drill Notebook.exe` 启动。v0.8.4 通过旧仓库提供的兼容包在应用内升级。已安装首发 v0.8.5 的用户需按[升级说明](release/v0.8.5-release-notes.md#升级与数据)手动换包一次。更新后的客户端从 [WorkbookLM 仓库](https://github.com/qilin-software/WorkbookLM/releases) 检查更新，也能识别其中的历史旧名包。
 
 - 「设置 → 关于」提供当前版本、带 GitHub 图标的主页、手动检查更新、独立的自动更新开关、自动检查开关、检查间隔（默认 24 小时）及启动更新弹窗开关；检查与说明提醒共用一个间隔设置，分别记录实际检查和提醒时间，重启不重置冷却。
 - 自动更新默认关闭；开启后每次启动立即检查，有未跳过的新版本就直接显示进度、下载并自动重启，不受共享间隔或自动检查开关限制。运行中开启只保存后续启动偏好，周期检查仍只提示新版。

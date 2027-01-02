@@ -22,6 +22,9 @@ dist/
 release/
 out/
 # Portable release assets, unpacked directories and manifests are generated files.
+/WorkbookLM-*-win-x64-portable.zip
+/WorkbookLM-*-win-x64-portable.zip.sha256
+/WorkbookLM-*-win-x64-portable/
 /Drill-Notebook-*-win-x64-portable.zip
 /Drill-Notebook-*-win-x64-portable.zip.sha256
 /Drill-Notebook-*-win-x64-portable/

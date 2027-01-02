@@ -1,6 +1,6 @@
 # WorkbookLM 架构说明
 
-当前版本为 [WorkbookLM v0.8.5](v0.8.5-features.md)。产品从 Drill Notebook 更名并更换图标，保留旧版更新器使用的应用 ID、文件名和原有便携数据目录。
+当前版本为 [WorkbookLM v0.8.5](v0.8.5-features.md)。产品从 Drill Notebook 更名并更换图标。GitHub 仓库和便携包改用 WorkbookLM，应用 ID、Windows 启动文件名和便携数据目录保持不变。
 
 ## 1. 进程与通信
 
@@ -191,13 +191,15 @@ schema 22 的步骤、检查点和租约位于便携数据库。编辑、清理�
 - `electron/paths.ts` 优先使用明确指定的 `APP_ROOT`。开发默认使用工作区下的 `runtime-portable/`，便携包默认使用可执行文件所在目录。用户数据、缓存和临时文件位于该目录内。
 - [预发行工作流](../../.github/workflows/release-portable.yml)和[本地便携打包](../../scripts/package-portable.ps1)默认版本为 v0.8.5。发布前在本地完成业务全量测试。工作流检查版本、说明和发布配置，编译前端、Electron、Java 17 后端与 Rust 更新助手，生成内嵌 JRE、程序清单、ZIP 与 SHA-256。后端使用 `-DskipTests package`。
 - `resources/icon/startup.html` 与主进程一起进入 `app.asar`。Windows x64 的 `koffi.node` 解包至 `resources/app.asar.unpacked/node_modules/@koromix/koffi-win32-x64/win32_x64/`。打包后检查该组件和 `resources/icon/` 下的 ICO、PNG，任一缺失或为空则停止。
-- Release 标题使用 WorkbookLM。保留 `com.drillnotebook.app`、`Drill Notebook.exe`、`Drill-Notebook-<版本>-win-x64-portable.zip` 及同名校验文件，便于旧版继续升级。详见 [README §4.3](../../README.md#43-云端便携发布)和 [JRE 打包说明](../jlink.md)。
+- Release 标题使用 WorkbookLM，附件为 `WorkbookLM-<版本>-win-x64-portable.zip` 及同名 `.zip.sha256`。保留 `com.drillnotebook.app` 和 `Drill Notebook.exe`，以兼容已有快捷方式、程序清单和 Rust 更新助手。详见 [README §4.3](../../README.md#43-云端便携发布)和 [JRE 打包说明](../jlink.md)。
 
 ### 5.1 软件内更新（v0.8.0，已实现）
 
 主进程 `AppUpdater` 唯一管理偏好、公开 Releases、检查 / 提醒时间、跳过版和更新事务；renderer 通过受信 `window.api.update` 观察状态与发起操作，不直接下载或执行程序。关于提供实际版本、GitHub 主页、只读更新内容和 Star；新版说明与安装进度有各自的展示身份，关闭不取消事务。产品规则见[需求](../archive/v0.8.0/app-update/requirements.md)，实际协议见[规格](../archive/v0.8.0/app-update/spec.md)。
 
-公开 GitHub Releases 按语义版本排序，兼容 v0.x 预发行；匹配 Windows x64 目录 ZIP，校验公开源、大小 / SHA-256、程序清单与逐文件摘要。更新文件使用 Electron `original-fs`，避免 `.asar` 虚拟目录语义；只允许程序路径，用户数据和配置不在清单内。
+更新器读取 `qilin-software/WorkbookLM` 的公开 GitHub Releases，按语义版本排序，兼容 v0.x 预发行。Windows x64 目录 ZIP 优先匹配 `WorkbookLM-`，也识别迁入该仓库的 `Drill-Notebook-` 历史包。线上和缓存均要求下载地址与仓库、标签及文件名完全一致。优先使用 GitHub 提供的 ZIP 摘要，缺失时只取所选 ZIP 的同名校验文件。下载后校验大小、SHA-256、程序清单与逐文件摘要。更新文件使用 Electron `original-fs`，避免 `.asar` 虚拟目录语义。用户数据和配置不在程序清单内。
+
+v0.8.4 只接受 `qilin-software/drill-notebook` 下的旧名附件。旧地址现为独立的公开 Fork，通过一次 v0.8.5 预发行提供 `Drill-Notebook-0.8.5-win-x64-portable.zip`。兼容包与主仓库的 WorkbookLM 修订包逐字节一致，两份校验文件分别使用对应文件名。重启后客户端只查 WorkbookLM，原检查间隔和开关保留。曾失败或跳过此版本时，需主动检查并发起安装。首发 v0.8.5 仍查旧地址，相同版本不会自动覆盖，需[手动换包](../release/v0.8.5-release-notes.md#手动更新)。
 
 偏好及失败目标在 `config/`，Release / ZIP 在 `cache/updates/`，暂存、helper 和事务在 `runtime/updater/`，程序 / 停机数据库备份在 `backups/updates/`，全部从 PortablePaths.root 派生。助手未发送草稿用目录内密钥加密持久化，可随便携目录迁移；读取失败不覆盖现有草稿。缓存与完成事务按所有权标记清理，保留最近两份备份。
 

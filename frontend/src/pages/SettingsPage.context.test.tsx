@@ -102,7 +102,7 @@ describe('设置页当前页面适配', () => {
     page.rerender(<QueryClientProvider client={new QueryClient()}><MemoryRouter><SettingsPage /></MemoryRouter></QueryClientProvider>);
     await waitFor(() => expect(useUiStore.getState().pageContext.markdown).toContain('发现新版本 v0.8.2'));
     expect(useUiStore.getState().pageContext.markdown).toContain('检查与提醒间隔：48 小时');
-    expect(useUiStore.getState().pageContext.markdown).toContain('https://github.com/qilin-software/drill-notebook');
+    expect(useUiStore.getState().pageContext.markdown).toContain('https://github.com/qilin-software/WorkbookLM');
   });
 
   it('输入的新 API Key 只提供配置状态，即使明文显示也不进入正文', async () => {

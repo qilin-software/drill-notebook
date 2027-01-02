@@ -3,9 +3,9 @@ name: WorkbookLM Windows 便携版预发行
 # 用途：在 GitHub 云端 Windows 环境编译「绿色便携版」，并发布为 Pre-release。
 # 发行策略：v1.0 之前均为不保证稳定性的预发行版；正式发行需另行确认渠道，不能仅凭无后缀标签转正。
 # 两种触发方式：
-#   1) 打标签推送：git tag v0.8.5 && git push <remote> v0.8.5  → 自动编译并发布 v0.8.5 预发行版
+#   1) 推送新的版本标签，自动编译并发布对应预发行版
 #   2) 网页手动触发（Actions → Run workflow）：填版本号，默认仅上传产物自测（勾选 publish_release 开关后也可发布）
-# 为兼容旧版更新器，保留 Drill Notebook.exe 与 Drill-Notebook-<版本>-win-x64-portable.zip。
+# ZIP 使用 WorkbookLM，包内沿用更新助手和已有快捷方式依赖的 Drill Notebook.exe。
 # 构建步骤与 scripts/package-portable.ps1 + docs/jlink.md 保持一致。
 
 on:
@@ -35,6 +35,8 @@ permissions:
 jobs:
   build-windows:
     name: 打包 WorkbookLM Windows x64 绿色便携版
+    # 旧地址只分发主仓库修订包的同字节副本，禁止在兼容仓库重新构建发布。
+    if: github.repository != 'qilin-software/drill-notebook'
     runs-on: windows-latest
     # 统一使用 PowerShell 7（与 AGENTS.md 约定一致，避免 5.1 的 GBK 编码问题）
     defaults:
@@ -138,7 +140,7 @@ jobs:
         run: |
           $exe = 'dist\win-unpacked\Drill Notebook.exe'
           if (-not (Test-Path -LiteralPath $exe)) { throw 'electron-builder 完成但 dist\win-unpacked 下没有 Drill Notebook.exe' }
-          $zip = "dist\Drill-Notebook-${{ steps.ver.outputs.version }}-win-x64-portable.zip"
+          $zip = "dist\WorkbookLM-${{ steps.ver.outputs.version }}-win-x64-portable.zip"
           node scripts/generate-update-metadata.mjs --directory 'dist/win-unpacked' --version '${{ steps.ver.outputs.version }}'
           if ($LASTEXITCODE -ne 0) { throw '程序文件清单生成失败' }
           Compress-Archive -Path 'dist\win-unpacked\*' -DestinationPath $zip -CompressionLevel Optimal -Force
@@ -148,7 +150,7 @@ jobs:
 
       - name: 校验产物
         run: |
-          $zip = "dist\Drill-Notebook-${{ steps.ver.outputs.version }}-win-x64-portable.zip"
+          $zip = "dist\WorkbookLM-${{ steps.ver.outputs.version }}-win-x64-portable.zip"
           foreach ($file in @($zip, "$zip.sha256")) {
             if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "缺少本版本发行产物：$file" }
             Write-Host $file
@@ -156,7 +158,7 @@ jobs:
 
       # 标签推送时必发；手动触发时按 publish_release 开关（严格匹配布尔）决定是否发预发行版
       - name: 发布 GitHub Release（预发行版）
-        if: github.event_name == 'push' || inputs.publish_release == true
+        if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
         uses: softprops/action-gh-release@v3
         with:
           name: WorkbookLM ${{ steps.ver.outputs.tag }}
@@ -165,11 +167,12 @@ jobs:
           body_path: ${{ steps.notes.outputs.path }}
           prerelease: true
           make_latest: 'false'
+          overwrite_files: false
           fail_on_unmatched_files: true
           generate_release_notes: true
           files: |
-            dist/Drill-Notebook-${{ steps.ver.outputs.version }}-win-x64-portable.zip
-            dist/Drill-Notebook-${{ steps.ver.outputs.version }}-win-x64-portable.zip.sha256
+            dist/WorkbookLM-${{ steps.ver.outputs.version }}-win-x64-portable.zip
+            dist/WorkbookLM-${{ steps.ver.outputs.version }}-win-x64-portable.zip.sha256
 
       # 标签发布与手动触发都保留构建产物，便于下载自测和回查。
       - name: 上传构建产物
@@ -177,7 +180,7 @@ jobs:
         with:
           name: WorkbookLM-${{ steps.ver.outputs.version }}-win-x64-portable
           path: |
-            dist/Drill-Notebook-${{ steps.ver.outputs.version }}-win-x64-portable.zip
-            dist/Drill-Notebook-${{ steps.ver.outputs.version }}-win-x64-portable.zip.sha256
+            dist/WorkbookLM-${{ steps.ver.outputs.version }}-win-x64-portable.zip
+            dist/WorkbookLM-${{ steps.ver.outputs.version }}-win-x64-portable.zip.sha256
           if-no-files-found: error
           retention-days: 14

@@ -1,6 +1,6 @@
 # WorkbookLM 文档
 
-**v0.8.5 起，Drill Notebook 更名为 WorkbookLM，图标换为蓝青色 W 卷页书。** 建议升级以使用多份练习续答、题目编辑和 AI 插话改进。升级前请阅读[预发行说明](release/v0.8.5-release-notes.md)，包括数据库备份和旧文件名兼容说明。
+**v0.8.5 起，Drill Notebook 更名为 WorkbookLM，图标换为蓝青色 W 卷页书。** 建议升级以使用多份练习续答、题目编辑和 AI 插话改进。v0.8.4 用户备份完整便携目录后，打开「设置 → 关于 → 检查更新」即可升级。已安装首发 v0.8.5 的用户请按[升级说明](release/v0.8.5-release-notes.md#升级与数据)核对更新来源。
 
 本项目采用规范驱动开发（SDD）与敏捷纵向切片。文档按生命周期分成三类，各自只回答一个问题：
 
@@ -95,7 +95,7 @@ docs/
 
 `docs/release/v<版本>-release-notes.md` 保存各版发行记录。[云端预发行工作流](../.github/workflows/release-portable.yml)和[本地便携打包](../scripts/package-portable.ps1)默认版本均为 [v0.8.5](release/v0.8.5-release-notes.md)。`v0.8.5-rc.1` 与 `v0.8.5` 共用同一份说明，正文缺失或空白时构建失败。
 
-推送 `v0.8.5` 标签时会创建 **WorkbookLM v0.8.5** 预发行版，手动触发默认只上传构建产物。ZIP 和 EXE 沿用旧文件名以兼容更新器。v1.0 之前工作流固定使用 Pre-release，不标记 Latest。实际发行以 [GitHub Releases](https://github.com/qilin-software/drill-notebook/releases) 的标签与附件为准。
+推送新版本标签会创建预发行版，手动触发默认只上传构建产物。便携 ZIP 和校验文件以 `WorkbookLM-` 开头，包内保留 `Drill Notebook.exe`。旧仓库只提供 v0.8.5 兼容包，详见[发布流程](../README.md#43-云端便携发布)。v1.0 之前工作流固定使用 Pre-release，不标记 Latest。实际发行以 [GitHub Releases](https://github.com/qilin-software/WorkbookLM/releases) 的标签与附件为准。
 
 历史说明保留原有产品名，包括 [v0.8.4](release/v0.8.4-release-notes.md)、[v0.8.3](release/v0.8.3-release-notes.md)、[v0.8.2](release/v0.8.2-release-notes.md)、[v0.8.1](release/v0.8.1-release-notes.md) 和 [v0.8.0](release/v0.8.0-release-notes.md)。
 

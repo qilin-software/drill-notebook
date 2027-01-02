@@ -7,7 +7,7 @@ import { pageContextRows, usePageContextSection } from '../PageContextProvider';
 import { updateAction, useAppUpdate } from './AppUpdateProvider';
 import type { UpdateSettings } from '../../../../electron/update-types';
 
-export const PROJECT_URL = 'https://github.com/qilin-software/drill-notebook';
+export const PROJECT_URL = 'https://github.com/qilin-software/WorkbookLM';
 const supportMessage = `如果 ${PRODUCT_NAME} 对你有帮助，欢迎在 GitHub 点个 Star。`;
 export function openUpdateLink(url: string): void {
   if (!/^https:\/\//i.test(url)) return;

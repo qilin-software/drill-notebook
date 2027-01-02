@@ -1,0 +1,33 @@
+name: Drill Notebook v0.8.5 兼容更新
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/compatibility-v085.yml'
+      - '.github/publish-compatibility.cjs'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compatibility-v085
+  cancel-in-progress: false
+
+jobs:
+  publish-compatibility:
+    if: github.repository == 'qilin-software/drill-notebook' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: 下载已核对的 WorkbookLM 修订包并以旧包名发布
+        run: node .github/publish-compatibility.cjs
+        env:
+          GH_TOKEN: ${{ github.token }}

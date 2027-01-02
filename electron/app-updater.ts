@@ -5,10 +5,10 @@ import { pipeline } from 'node:stream/promises';
 import { Readable, Transform } from 'node:stream';
 import type { PortablePaths } from './paths';
 import { assetUrlAllowed, compareVersions, downloadDestinationAllowed, fetchReleases, orderReleases, readLimitedText,
-  REPOSITORY_URL, selectNotes, selectPending, versionOf, type UpdateFetch } from './update-feed';
+  portableZipNames, REPOSITORY_URL, selectNotes, selectPending, versionOf, type UpdateFetch } from './update-feed';
 import { APP_EXECUTABLE, assertNoLinks, fileDigest, PROGRAM_MANIFEST, validateManifest, writeAtomicJson, type ProgramManifest } from './program-manifest';
 import { extractUpdateArchive } from './update-archive';
-import type { AppUpdateState, NotesRange, UpdateNotes, UpdateRelease, UpdateSettings } from './update-types';
+import type { AppUpdateState, NotesRange, UpdateAsset, UpdateNotes, UpdateRelease, UpdateSettings } from './update-types';
 
 export const DEFAULT_UPDATE_SETTINGS: UpdateSettings = {
   automaticUpdate: false, automaticCheck: true, intervalHours: 24, startupReminder: true
@@ -148,13 +148,17 @@ export class AppUpdater {
       this.releases = orderReleases(raw.releases.filter(r => versionOf(r.version) === r.version
         && versionOf(r.tag) === r.version && typeof r.body === 'string' && typeof r.name === 'string'
         && typeof r.publishedAt === 'string' && r.url === `${REPOSITORY_URL}/releases/tag/${encodeURIComponent(r.tag)}`
-        && (!r.asset || this.validCachedAsset(r.asset, `Drill-Notebook-${r.version}-win-x64-portable.zip`, r.tag))
-        && (!r.checksum || this.validCachedAsset(r.checksum, `Drill-Notebook-${r.version}-win-x64-portable.zip.sha256`, r.tag))));
+        && this.validCachedAssets(r)));
       this.cacheAt = timeOf(raw.at) ?? 0;
     } catch { /* Cache failure never becomes a successful check. */ }
   }
-  private validCachedAsset(asset: UpdateRelease['asset'], name: string, tag: string): boolean {
-    return !!asset && asset.name === name && assetUrlAllowed(asset.url, tag)
+  private validCachedAssets({ version, tag, asset, checksum }: UpdateRelease): boolean {
+    if (!asset) return !checksum;
+    return portableZipNames(version).includes(asset.name) && this.validCachedAsset(asset, tag)
+      && (!checksum || (checksum.name === `${asset.name}.sha256` && this.validCachedAsset(checksum, tag)));
+  }
+  private validCachedAsset(asset: UpdateAsset, tag: string): boolean {
+    return assetUrlAllowed(asset.url, tag, asset.name)
       && Number.isSafeInteger(asset.size) && asset.size > 0 && asset.size <= 1024 ** 3
       && (!asset.digest || /^[a-f0-9]{64}$/.test(asset.digest));
   }

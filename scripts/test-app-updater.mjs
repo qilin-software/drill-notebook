@@ -50,18 +50,137 @@ test('语义版本选择兼容 v0 预发行、数字排序，排除 draft 与错
   assert.deepEqual(releases.map(r => r.version), ['0.8.0-rc.1', '0.7.10', '0.7.9']);
   assert.ok(releases.every(r => r.prerelease));
   const wrong = releaseRaw('0.8.0', Buffer.from('asset'));
-  wrong.assets[0].name = 'Drill-Notebook-0.8.0-linux-x64.zip';
+  wrong.assets[0].name = 'WorkbookLM-0.8.0-linux-x64.zip';
   assert.equal(releaseOf(wrong).asset, undefined);
-  assert.equal(assetUrlAllowed('https://github.com/qilin-software/drill-notebook/releases/download/v0.8.0/a.zip', 'v0.8.0'), true);
-  assert.equal(assetUrlAllowed('https://github.com/another/repo/releases/download/v0.8.0/a.zip', 'v0.8.0'), false);
-  assert.equal(assetUrlAllowed('https://github.com/qilin-software/drill-notebook/releases/download/v0.7.3/a.zip', 'v0.8.0'), false);
+  assert.equal(assetUrlAllowed('https://github.com/qilin-software/WorkbookLM/releases/download/v0.8.0/a.zip', 'v0.8.0', 'a.zip'), true);
+  assert.equal(assetUrlAllowed('https://github.com/another/repo/releases/download/v0.8.0/a.zip', 'v0.8.0', 'a.zip'), false);
+  assert.equal(assetUrlAllowed('https://github.com/qilin-software/WorkbookLM/releases/download/v0.7.3/a.zip', 'v0.8.0', 'a.zip'), false);
+});
+
+function transitionAssets(brand, version = '0.8.5', size = 128) {
+  const zip = `${brand}-${version}-win-x64-portable.zip`;
+  return [zip, zip + '.sha256'].map(name => ({
+    name, size, browser_download_url: `https://github.com/qilin-software/WorkbookLM/releases/download/v${version}/${name}`
+  }));
+}
+
+test('WorkbookLM 仓库兼容历史便携包，两种包名并存时优先新包，校验文件不得混用', () => {
+  const legacy = transitionAssets('Drill-Notebook');
+  const current = transitionAssets('WorkbookLM');
+  const resolve = assets => releaseOf(releaseRaw('0.8.5', null, { assets }));
+  for (const assets of [[...legacy, ...current], [...current, ...legacy]]) {
+    assert.equal(resolve(assets).asset.name, current[0].name);
+    assert.equal(resolve(assets).checksum.name, current[1].name);
+  }
+  const historical = releaseOf(releaseRaw('0.8.4', null, { assets: transitionAssets('Drill-Notebook', '0.8.4') }));
+  assert.equal(historical.asset.name, 'Drill-Notebook-0.8.4-win-x64-portable.zip');
+  assert.equal(historical.checksum.name, historical.asset.name + '.sha256');
+  assert.equal(resolve([current[0], legacy[1]]).checksum, undefined);
+  assert.equal(resolve([legacy[0], current[1]]).checksum, undefined);
+  assert.equal(resolve([current[1]]).checksum, undefined);
+  assert.equal(resolve([{ ...current[0], browser_download_url: legacy[0].browser_download_url }]).asset, undefined);
+  const oldUrl = legacy[0].browser_download_url.replace('/WorkbookLM/', '/drill-notebook/');
+  assert.equal(resolve([{ ...legacy[0], browser_download_url: oldUrl }]).asset, undefined);
+});
+
+test('重启可用两种包名的缓存，拒绝错配校验文件、旧仓库和改名的下载地址', async t => {
+  for (const brand of ['WorkbookLM', 'Drill-Notebook']) {
+    const first = fixture(t, { feed: [releaseRaw('0.8.5', null, { assets: transitionAssets(brand) })] });
+    await first.updater.check('background');
+    first.updater.dispose();
+    const directory = first.directory;
+    const target = fixture(t, { directory }).updater.getState().target;
+    assert.equal(target.asset.name, `${brand}-0.8.5-win-x64-portable.zip`);
+    const other = releaseOf(releaseRaw('0.8.5', null, { assets: transitionAssets(brand === 'WorkbookLM' ? 'Drill-Notebook' : 'WorkbookLM') }));
+    for (const change of [
+      { checksum: other.checksum },
+      { asset: { ...target.asset, url: other.asset.url } },
+      { checksum: { ...target.checksum, url: target.checksum.url.replace('/WorkbookLM/', '/drill-notebook/') } },
+      { url: target.url.replace('/WorkbookLM/', '/drill-notebook/') }
+    ]) {
+      put(directory, 'cache/updates/releases.json', JSON.stringify({ format: 1, at: 1_700_000_000_000, releases: [{ ...target, ...change }] }));
+      assert.equal(fixture(t, { directory }).updater.getState().target, undefined);
+    }
+  }
+});
+
+test('v0.8.4 自动升级后等待首次启动确认，丢弃旧仓库缓存且不重复安装同版', async t => {
+  const directory = scratch(t);
+  const settings = { ...DEFAULT_UPDATE_SETTINGS, automaticUpdate: true, intervalHours: 8 };
+  const old = releaseOf(releaseRaw('0.8.5', null, { assets: transitionAssets('Drill-Notebook') }));
+  const cache = JSON.stringify({ format: 1, at: 1_700_000_000_000, releases: [old] })
+    .replaceAll('github.com/qilin-software/WorkbookLM/', 'github.com/qilin-software/drill-notebook/');
+  put(directory, 'cache/updates/releases.json', cache);
+  put(directory, 'config/update-settings.json', JSON.stringify({
+    format: 1, settings, lastRunVersion: '0.8.4', latestVersion: '0.8.5', lastCheckAt: 1_700_000_000_000
+  }));
+  const options = { directory, version: '0.8.5', feed: [releaseRaw('0.8.5', Buffer.from('revised'))] };
+  const first = fixture(t, options);
+  assert.equal(await first.updater.startup(true), false);
+  assert.deepEqual(first.requests, []);
+  first.updater.recordSuccessfulBoot();
+  const notes = await first.updater.notes('since');
+  assert.equal(notes.releases[0].asset.name, 'WorkbookLM-0.8.5-win-x64-portable.zip');
+  first.updater.dispose();
+  const next = fixture(t, options);
+  assert.equal(await next.updater.startup(), false);
+  assert.equal(next.updater.getState().checkStatus, 'current');
+  assert.deepEqual(next.updater.getState().settings, settings);
+  for (const run of [first, next]) {
+    assert.deepEqual(run.requests, ['https://api.github.com/repos/qilin-software/WorkbookLM/releases?per_page=100&page=1']);
+  }
+});
+
+test('手动覆盖升级保留 v0.8.4 更新偏好，清除失败提示并从新仓库继续检查', async t => {
+  const directory = scratch(t);
+  const settings = { automaticUpdate: false, automaticCheck: false, startupReminder: false, intervalHours: 42 };
+  const old = releaseOf(releaseRaw('0.8.5'));
+  old.url = old.url.replace('/WorkbookLM/', '/drill-notebook/');
+  put(directory, 'cache/updates/releases.json', JSON.stringify({ format: 1, at: 1_700_000_000_000, releases: [old] }));
+  put(directory, 'config/update-settings.json', JSON.stringify({
+    format: 1, settings, lastRunVersion: '0.8.4', latestVersion: '0.8.5', failedVersion: '0.8.5', failure: '没有匹配的便携包'
+  }));
+  const h = fixture(t, { directory, version: '0.8.5', feed: [releaseRaw('0.8.5', Buffer.from('current'))] });
+  await h.updater.startup();
+  assert.equal(h.requests.length, 0);
+  assert.equal(h.updater.getState().sinceVersion, '0.8.4');
+  h.updater.recordSuccessfulBoot();
+  const state = await h.updater.check();
+  assert.equal(state.failure, undefined);
+  assert.equal(state.checkStatus, 'current');
+  assert.deepEqual(state.settings, settings);
+  assert.deepEqual(h.requests, ['https://api.github.com/repos/qilin-software/WorkbookLM/releases?per_page=100&page=1']);
+  const notes = await h.updater.notes('since');
+  assert.equal(notes.releases[0].asset.name, 'WorkbookLM-0.8.5-win-x64-portable.zip');
+});
+
+test('新旧包并存时只下载 WorkbookLM 和同名校验文件，校验正文引用旧名则停止', async t => {
+  const version = '0.8.5';
+  const bytes = await zipBytes(portableFiles(), { version });
+  const legacy = transitionAssets('Drill-Notebook', version, bytes.length);
+  const current = transitionAssets('WorkbookLM', version, bytes.length);
+  const feed = [releaseRaw(version, null, { assets: [...legacy, ...current] })];
+  for (const name of [current[0].name, legacy[0].name]) {
+    const h = fixture(t, { feed, assetResponse: url => new Response(url.endsWith('.sha256') ? `${hash(bytes)}  ${name}\n` : bytes) });
+    await h.updater.check('background');
+    await h.updater.install(version);
+    const progress = h.updater.getState().progress;
+    if (name === current[0].name) {
+      assert.equal(progress.phase, 'restarting');
+      assert.deepEqual(h.requests.slice(1), [current[1].browser_download_url, current[0].browser_download_url]);
+    } else {
+      assert.equal(progress.phase, 'failed');
+      assert.match(progress.message, /校验文件的内容/);
+      assert.deepEqual(h.requests.slice(1), [current[1].browser_download_url]);
+    }
+  }
 });
 
 test('Release 分页读取并保留每版原正文，限流与错误响应不冒充最新版', async () => {
   let pages = 0;
   const result = await fetchReleases(async url => {
     pages++;
-    assert.equal(new URL(url).pathname, '/repos/qilin-software/drill-notebook/releases');
+    assert.equal(new URL(url).pathname, '/repos/qilin-software/WorkbookLM/releases');
     assert.match(url, /per_page=100&page=/);
     return Response.json(pages === 1 ? Array.from({ length: 100 }, (_, i) => releaseRaw(`0.6.${i}`)) : [releaseRaw('0.7.3')]);
   });
@@ -293,7 +412,10 @@ test('发布程序清单和 ZIP 校验文件可供实际更新器读取', async 
   const directory = scratch(t); const { generateManifest, generateChecksum } = await import('./generate-update-metadata.mjs');
   const files = portableFiles(); for (const [name, value] of Object.entries(files)) put(directory, name, value);
   const manifest = await generateManifest(directory, '0.8.0'); validateManifest(manifest, '0.8.0');
-  const archive = put(directory, 'Drill-Notebook-0.8.0-win-x64-portable.zip', await zipBytes(files));
-  const checksum = await generateChecksum(archive); assert.match(checksum, /^[a-f0-9]{64}  Drill-Notebook-0.8.0-win-x64-portable.zip\n$/);
-  assert.equal(checksum.slice(0, 64), hash(fs.readFileSync(archive)));
+  const bytes = await zipBytes(files);
+  for (const name of ['WorkbookLM-0.8.0-win-x64-portable.zip', 'Drill-Notebook-0.8.0-win-x64-portable.zip']) {
+    const archive = put(directory, name, bytes);
+    assert.equal(await generateChecksum(archive), `${hash(bytes)}  ${name}\n`);
+  }
+  await assert.rejects(generateChecksum(put(directory, 'Other-0.8.0-win-x64-portable.zip', bytes)), /Windows x64/);
 });
